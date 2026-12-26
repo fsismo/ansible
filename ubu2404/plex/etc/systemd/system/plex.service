@@ -1,13 +1,21 @@
 [Unit]
-Description=plex - Container
+Description=Plex - Container
 Requires=docker.service
-After=docker.service
+Wants=network-online.target
+After=docker.service network-online.target
+StartLimitIntervalSec=0
 [Service]
 Type=oneshot
 RemainAfterExit=yes
 WorkingDirectory=/opt/docker/plex/
-ExecStart=./do.sh start
-ExecStop=./do.sh stop
+# do.sh start falla si no está el NFS. El NAS tarda más en levantar que los
+# hosts, así que se reintenta hasta que aparezca.
+ExecStart=/opt/docker/plex/do.sh start
+ExecStop=/opt/docker/plex/do.sh stop
 TimeoutStartSec=0
+Restart=on-failure
+RestartSec=30
+# Cuelga de docker y no de multi-user.target: si no, los reintentos dejarían el
+# boot "en curso" mientras el NFS no esté disponible.
 [Install]
-WantedBy=multi-user.target
+WantedBy=docker.service

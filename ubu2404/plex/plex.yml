@@ -6,6 +6,9 @@
   - name: Include Docker / Docker Compose Task
     ansible.builtin.include_tasks: "../modules/docker.yml"
 
+  - name: Include NFS Task
+    ansible.builtin.include_tasks: "../modules/nfs.yml"
+
   - name: Crear directorio /opt/docker/plex
     file:
       path: /opt/docker/plex
@@ -38,9 +41,20 @@
       mode: 0644
       backup: yes
       
-  - name: Configurar ejecución de plex.service.
+  - name: Recargar systemd
+    systemd:
+      daemon_reload: yes
+
+  # reenable: el [Install] pasó de multi-user.target a docker.service, y un enable
+  # solo dejaría también el enlace viejo.
+  - name: Actualizar enlaces de plex.service
+    command: systemctl reenable plex.service
+    changed_when: false
+    when: not ansible_check_mode
+
+  # no_block: con el NFS caído el unit queda reintentando y colgaría el playbook.
+  - name: Iniciar plex.service
     systemd:
       name: plex.service
       state: started
-      daemon_reload: yes
-      enabled: yes
+      no_block: yes
