@@ -25,7 +25,7 @@ rsize=131072, wsize=131072
 
 ## Playbook
 
-`ubu2404/modules/nfs.yml` — instala `nfs-common`, crea el mount en `/etc/fstab` e instala las protecciones de la sección siguiente. Lo incluyen `ubu2404/basic/basic.yml`, `ubu2404/ext-www/ext-www.yml`, `ubu2404/phwrgrd/phwrgrd.yml` y `ubu2404/torrents/torrents.yml`.
+`ubu2404/modules/nfs.yml` — instala `nfs-common`, crea el mount en `/etc/fstab` e instala las protecciones de la sección siguiente. Lo incluyen `ubu2404/basic/basic.yml`, `ubu2404/basic/nfs.yml` (solo el módulo), `ubu2404/ext-www/ext-www.yml`, `ubu2404/phwrgrd/phwrgrd.yml`, `ubu2404/torrents/torrents.yml`, `ubu2404/plex/plex.yml`, `ubu2404/immich/immich.yml`, `ubu2404/syncthing/syncthing.yml` y `utils/rbpi.yml`.
 
 ## Recuperación tras un corte de luz
 
@@ -42,7 +42,25 @@ Estas piezas no reemplazan los reintentos: un NAS lento puede responder después
 
 Los servicios no tienen que montar el NFS a mano: un `mount` manual puede trabarse minutos y deja el automount en `failed`. Hay que acceder a la ruta y dejar que actúe el automount.
 
-**Dónde está aplicado:** rbpi5002, rbpi5001, rbpi4001 y rbpi4002 (2026-11-03). El resto de los hosts lo recibe al correr un playbook que incluya `modules/nfs.yml`: `basic.yml`, `ext-www.yml`, `phwrgrd.yml` o `torrents.yml`.
+**Dónde está aplicado:**
+
+| Host | Fecha | Servicios que esperan al NFS |
+|---|---|---|
+| rbpi5002 | 2026-11-03 | ext-www (AudioBookShelf) |
+| rbpi5001 | 2026-11-03 | torrents, phwrgrd (sync opcional) |
+| rbpi4001 | 2026-11-03 (reinicio de prueba el 2026-11-25) | phwrgrd (sync opcional) |
+| rbpi4002 | 2026-11-03 (sin reiniciar) | phwrgrd (sync opcional) |
+| alphaprime | 2026-11-25 | Plex, Immich, Syncthing |
+| blackmamba | 2026-11-25 | ninguno |
+| rbpi3-001 | 2026-11-25 | ninguno |
+
+rbpi4003 y rbpi4004 no montan el NFS. alphaprime, blackmamba y rbpi3-001 usan NetworkManager, así que `network-online.yml` no hace nada en ellos. Hasta el 2026-11-25, blackmamba montaba el NFS sin `x-systemd.automount`. El automount empieza a usarse en el próximo reinicio: hasta entonces sigue el montaje directo y el timer no hace nada.
+
+**Prueba en rbpi4001 (2026-11-25):** reinicio con el NAS bloqueado por iptables desde antes de la red (REJECT, no el `access denied` real). Pi-hole, WireGuard y SearXNG levantaron alrededor del minuto y el DNS respondió. `phwrgrd-sync` falló, como se esperaba. Al quitar el bloqueo, el siguiente `phwrgrd-sync.timer` disparó el automount, montó el NFS y sincronizó sin intervención. El host quedó en `running`.
+
+Con el NFS caído, `multi-user.target` se demora cerca de 2 minutos: el primer acceso a `/mnt/storage` dispara un montaje, `mount.nfs` reintenta unos 70 s y `remote-fs.target` lo espera. Los servicios que no ordenan después de `multi-user.target` no se ven afectados.
+
+Para aplicarlo en un host sin el resto de `basic.yml`: `ansible-playbook -i hosts ubu2404/basic/nfs.yml --limit <host>`.
 
 ## Estructura de directorios en NFS
 

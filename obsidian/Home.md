@@ -24,7 +24,7 @@ Repositorio de automatización Ansible para la red `sismonda.local` / `sismonda.
 | [[Services/Nextcloud y WordPress\|Nextcloud & WordPress]] | rbpi5002 | Cloud personal + web |
 | [[Services/SearXNG\|SearXNG]] | rbpi4001 | Metabuscador privado |
 | [[Services/UniFi\|UniFi Network App]] | rbpi5001 | Gestión de red |
-| [[Services/Syncthing\|Syncthing]] | alphaprime-dev | Sincronización archivos |
+| [[Services/Syncthing\|Syncthing]] | alphaprime | Sincronización archivos |
 | [[Services/Collabora\|Collabora Online]] | alphaprime | Editor de documentos (Nextcloud) |
 | [[Services/Immich\|Immich]] | alphaprime | Backup y gestión de fotos/videos |
 | [[Services/AudioBookShelf\|AudioBookShelf]] | rbpi5002 | Servidor de audiolibros |

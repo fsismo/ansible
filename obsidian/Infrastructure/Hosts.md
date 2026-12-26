@@ -66,7 +66,7 @@ rbpi5001          → Nginx Proxy Manager, Pi-Hole+WireGuard, Torrents (Arr)
 rbpi5002          → Nextcloud, WordPress, MariaDB, NPM, AudioBookShelf
 rbpi3-001         → DNS (Pi-Hole standalone)
 rbpi4004          → Ianews (Scraper + Processor)
-alphaprime-dev    → Syncthing, Minecraft
+alphaprime-dev    → Minecraft
 ```
 
 ## Configuración Ansible

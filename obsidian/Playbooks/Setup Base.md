@@ -61,6 +61,8 @@ mount:
 
 También instala `nfs-automount-recover.timer` e incluye `modules/network-online.yml` (`wait-online` para la interfaz principal). Con esto, correr `basic.yml` en un host le cambia cómo arranca: `network-online.target` puede demorar hasta 60 s.
 
+`ubu2404/basic/nfs.yml` aplica solo este módulo, sin el resto de `basic.yml`. Apunta a alphaprime, blackmamba y rbpi3-001.
+
 Ver [[../Infrastructure/Almacenamiento#Recuperación tras un corte de luz|Almacenamiento → Recuperación tras un corte de luz]].
 
 ---
@@ -91,7 +93,7 @@ Usado por: [[../Services/UniFi|UniFi Network App]]
 **Archivo:** `utils/rbpi.yml`
 **Hosts:** `rbpi3`, `rbpi4`, `rbpi5`
 
-- Instala NFS client + rsync
+- Instala rsync e incluye `ubu2404/modules/nfs.yml` (hasta el 2026-11-25 montaba el NFS por su cuenta, sin las protecciones del módulo)
 - Script de backup: `/opt/utils/rbpi-backup.sh`
 - Script de temperatura: `/opt/utils/rbpi-temp.sh`
 - Cron: `rbpi-backup-crond`
