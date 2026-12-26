@@ -14,7 +14,7 @@ Archivo de inventario: `hosts`
 |---|---|---|
 | `alphaprime.sismonda.local` | ✅ Activo | Servidor principal (GPU AMD). **Nodo de control Ansible** (`ansible_connection=local`) |
 | `alphaprime-dev.sismonda.local` | 💤 Comentado | Dev / staging |
-| `blackmamba.sismonda.local` | ✅ Activo | GPU AMD. Corre [[../Services/Ollama|Ollama]] (solo el servidor, sin Open-WebUI/ComfyUI/Tika) |
+| `blackmamba.sismonda.local` | ✅ Activo | GPU AMD. Corre [[../Services/Ollama|Ollama]] (solo el servidor, sin Open-WebUI/ComfyUI/Tika) y [[../Services/Syncthing|Syncthing]] (copia de Photos/Videos en el NVMe local `/mnt/photos_videos`) |
 | `sandbox.sismonda.local` | 💤 Comentado | — |
 
 ### `[rack10inch]` — Rack de 10 pulgadas (Raspberry Pi)
@@ -53,13 +53,18 @@ Archivo de inventario: `hosts`
 - `rbpi4001`, `rbpi4002`, `rbpi5001`
 - Ver [[../Services/Pi-Hole + WireGuard|Pi-Hole + WireGuard]]
 
+### `[syncthing]` — Pares de Syncthing
+
+- `alphaprime`, `blackmamba`
+- Las diferencias entre hosts están en `ubu2404/syncthing/vars.yml`. Ver [[../Services/Syncthing|Syncthing]]
+
 ---
 
 ## Diagrama de servicios por host
 
 ```
-alphaprime        → Ollama (AI, stack completo), Plex, Collabora Online
-blackmamba        → Ollama (solo servidor de inferencia)
+alphaprime        → Ollama (AI, stack completo), Plex, Collabora Online, Syncthing
+blackmamba        → Ollama (solo servidor de inferencia), Syncthing
 rbpi4001          → Pi-Hole+WireGuard (master), SearXNG, NUT server, UniFi
 rbpi4002          → Pi-Hole+WireGuard (replica), Zot Registry (OCI)
 rbpi5001          → Nginx Proxy Manager, Pi-Hole+WireGuard, Torrents (Arr)

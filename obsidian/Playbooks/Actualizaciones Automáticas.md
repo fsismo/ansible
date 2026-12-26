@@ -27,6 +27,7 @@ Ver [[../Convenciones#Playbooks de actualización|Convenciones → Playbooks de 
 | Ianews Processor | Sábados 23:15 | `/etc/cron.d/update-ianews-processor` | `/var/log/ansible-update-ianews-processor.log` |
 | Ollama Blackmamba | Sábados 22:50 | `/etc/cron.d/update-ollama-blackmamba` | `/var/log/ansible-update-ollama-blackmamba.log` |
 | Ollama (alphaprime) | Domingos 02:50 | `/etc/cron.d/update-ollama` | `/var/log/ansible-update-ollama.log` |
+| Syncthing | Sábados 22:30 | `/etc/cron.d/update-syncthing` | `/var/log/ansible-update-syncthing.log` |
 
 ## Playbooks
 
@@ -43,6 +44,7 @@ Ver [[../Convenciones#Playbooks de actualización|Convenciones → Playbooks de 
 | Ianews Processor | `ubu2404/ianews-processor/` | `update-ianews-processor.yml` | `cron-update-ianews-processor.yml` |
 | Ollama Blackmamba | `ubu2404/ollama-blackmamba/` | `update-ollama-blackmamba.yml` | `cron-update-ollama-blackmamba.yml` |
 | Ollama (alphaprime) | `ubu2404/ollama/` | `update-ollama.yml` | `cron-update-ollama.yml` |
+| Syncthing | `ubu2404/syncthing/` | `update-syncthing.yml` | `cron-update-syncthing.yml` |
 
 ## Aplicar un cron job
 

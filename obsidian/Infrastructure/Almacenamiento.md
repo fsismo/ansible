@@ -86,9 +86,17 @@ Para aplicarlo en un host sin el resto de `basic.yml`: `ansible-playbook -i host
 | [[../Services/Torrents\|Sonarr]] | `/mnt/storage/Plex/Videos/TV Shows` |
 | [[../Services/Torrents\|Bazarr]] | `/mnt/storage/Plex/Videos/Movies`, `/mnt/storage/Plex/Videos/TV Shows` |
 | [[../Services/Torrents\|Transmission]] | `/mnt/storage/Downloads/transmission` |
-| [[../Services/Syncthing\|Syncthing]] | `/mnt/storage/Photos`, `/mnt/storage/Videos` |
+| [[../Services/Syncthing\|Syncthing]] (alphaprime) | `/mnt/storage/Photos`, `/mnt/storage/Videos` |
 | [[../Services/Pi-Hole + WireGuard\|Pi-Hole]] | `/mnt/storage/pihole` |
 | [[../Services/AudioBookShelf\|AudioBookShelf]] | `/mnt/storage/Downloads/AudioLibros` |
+
+## Discos locales fuera de `/var/docker-data`
+
+| Host | Montaje | Disco | Uso |
+|---|---|---|---|
+| blackmamba | `/mnt/photos_videos` | `/dev/nvme1n1p1`, ext4, 3,6 TB (en `/etc/fstab` por UUID, no lo gestiona Ansible) | Copia de Photos y Videos que mantiene [[../Services/Syncthing\|Syncthing]] sincronizada con alphaprime |
+
+La config de Syncthing también queda fuera de `/var/docker-data`: `/opt/docker/syncthing/config` en alphaprime y `/opt/docker/syncthing/data` en blackmamba (layout heredado; ver [[../Services/Syncthing#Diferencias entre hosts|Syncthing]]).
 
 ## Storage local persistente (por servicio)
 
