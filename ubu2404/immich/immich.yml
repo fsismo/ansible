@@ -20,6 +20,9 @@
       group: root
       mode: 0755
 
+  - name: Include NFS Task
+    ansible.builtin.include_tasks: "../modules/nfs.yml"
+
   - name: Verificar que existe .env
     stat:
       path: "{{ compose_dir }}/.env"
@@ -80,15 +83,28 @@
       mode: 0644
       backup: yes
 
-  - name: Habilitar e iniciar immich.service
+  - name: Recargar systemd
+    systemd:
+      daemon_reload: yes
+
+  # reenable: el [Install] pasó de multi-user.target a docker.service, y un enable
+  # solo dejaría también el enlace viejo.
+  - name: Actualizar enlaces de {{ servicio }}.service
+    command: systemctl reenable "{{ servicio }}.service"
+    changed_when: false
+    when: not ansible_check_mode
+
+  # no_block: con el NFS caído el unit queda reintentando y colgaría el playbook.
+  - name: Iniciar {{ servicio }}.service
     systemd:
       name: "{{ servicio }}.service"
       state: started
-      daemon_reload: yes
-      enabled: yes
+      no_block: yes
 
   handlers:
+  # timeout: con el NFS caído el unit reintenta sin límite y colgaría el playbook.
   - name: Reiniciar immich
     systemd:
       name: immich.service
       state: restarted
+    timeout: 300

@@ -24,6 +24,19 @@ Servidor self-hosted de backup y organización de fotos y videos (alternativa a 
 |---|---|
 | `2283` | Immich Server (API + web) |
 
+## Acceso externo
+
+`immich.sismonda.com.ar` pasa por Cloudflare y por el túnel de rbpi5002:
+
+```
+Cloudflare → cloudflared (ext-www, rbpi5002) → NPM de ext-www (proxy_host/6.conf) → 10.0.0.11:2283
+```
+
+- El proxy host de NPM tiene `client_max_body_size 20000m`, así que no limita las subidas.
+- **Cloudflare corta toda request de más de 100 MB** (planes Free/Pro) y devuelve 413 sin pasarla al túnel. La app del teléfono muestra que el archivo es muy grande, y ni el log de NPM ni el de Immich registran nada. No se puede cambiar desde la configuración de Cloudflare.
+- Para subir videos de más de 100 MB, usar la URL local `http://10.0.0.11:2283`. Se puede configurar en la app con "Cambio automático de URL" (Configuración → Red), que la usa cuando el teléfono está en el Wi-Fi de casa, o usarla por la VPN de WireGuard.
+- Ver también [[Nginx Proxy Manager]] (el NPM de rbpi5002 es una instancia aparte del de rbpi5001).
+
 ## Almacenamiento
 
 ```
@@ -82,10 +95,29 @@ el backend `cpu` en ambos casos). Para habilitar transcodificación o inferencia
 
 Servicio: `immich.service`
 ```
+Requires=docker.service
+Wants=network-online.target
+After=docker.service network-online.target
+StartLimitIntervalSec=0
 WorkingDirectory=/opt/docker/immich/
-ExecStart=/usr/bin/docker compose up -d
-ExecStop=/usr/bin/docker compose down
+ExecStart=/opt/docker/immich/do.sh start
+ExecStop=/opt/docker/immich/do.sh stop
+Restart=on-failure
+RestartSec=30
+[Install]
+WantedBy=docker.service
 ```
+
+## Arranque sin NFS
+
+El NAS tarda más que los hosts en levantar después de un corte de luz, así que el servicio espera al NFS (aplicado el 2026-11-25):
+
+- **`do.sh start` y `upgrade`** verifican `/mnt/storage/Photos/JPG` y `/mnt/storage/Videos/MP4` con `timeout 30 stat` y fallan si no están. Así Docker no crea las rutas en el disco local, lo que dejaría las carpetas vacías. Solo `immich_server` usa el NFS, pero se espera con todo el stack. `do.sh stop` no necesita el NFS.
+- **El unit** reintenta cada 30 s, sin límite, hasta que el NFS aparece. Cuelga de `docker.service` y no de `multi-user.target` para que los reintentos no dejen el boot "en curso".
+- **`update-immich.yml`** espera hasta 300 s al iniciar el servicio. Si el NFS está caído durante el cron, hace rollback en vez de colgarse.
+- **El playbook** inicia el unit con `no_block` para no colgarse con el NFS caído, y usa `systemctl reenable` para borrar el enlace viejo de `multi-user.target`.
+
+Ver [[../Infrastructure/Almacenamiento#Recuperación tras un corte de luz|Almacenamiento → Recuperación tras un corte de luz]].
 
 ## Actualizaciones automáticas
 
