@@ -3,12 +3,6 @@
   become: yes 
 
   tasks:
-  - name: Instalar cliente NFS.
-    package:
-      name: 
-       -  nfs-common 
-      state: latest
-
   - name: Instalar cliente rsync.
     package:
       name: 
@@ -47,15 +41,7 @@
       mode: 0644
       backup: yes
 
-  - name: Crear directorio /mnt/storage
-    file:
-      path: /mnt/storage
-      state: directory 
-
-  - name: Mount up device by label
-    mount:
-      path: /mnt/storage
-      src: 10.0.0.9:/storage
-      fstype: nfs
-      opts: rw,soft,x-systemd.automount,rsize=131072,wsize=131072
-      state: mounted 
+  # Mismo módulo que el resto de los hosts: montaje, recuperación del automount y
+  # wait-online. Ver obsidian/Infrastructure/Almacenamiento.md.
+  - name: Include NFS Task
+    ansible.builtin.include_tasks: "../ubu2404/modules/nfs.yml"

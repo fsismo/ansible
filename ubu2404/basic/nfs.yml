@@ -1,0 +1,10 @@
+# Aplica solo el módulo NFS (montaje + recuperación tras un corte de luz) sin el
+# resto de basic.yml. Ver obsidian/Infrastructure/Almacenamiento.md.
+#   ansible-playbook -i hosts ubu2404/basic/nfs.yml --limit <host>
+---
+- hosts: alphaprime.sismonda.local:blackmamba.sismonda.local:rbpi3-001.sismonda.local
+  become: yes
+
+  tasks:
+  - name: Include NFS
+    ansible.builtin.include_tasks: "../modules/nfs.yml"
