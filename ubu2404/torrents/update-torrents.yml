@@ -46,14 +46,24 @@
       changed_when: false
       register: tag_rollback
 
+    # Antes de parar el servicio: si el pull falla, el stack sigue corriendo y el
+    # corte dura solo el reinicio. lscr.io/ghcr.io responden a veces
+    # "toomanyrequests" (falló así todos los sábados del 2026-10-03 al 2026-11-21),
+    # así que se reintenta y se baja de a una imagen.
+    - name: Pull de las últimas imágenes
+      community.docker.docker_compose_v2_pull:
+        project_src: "{{ compose_dir }}"
+      environment:
+        COMPOSE_PARALLEL_LIMIT: "1"
+      register: pull_result
+      until: pull_result is succeeded
+      retries: 5
+      delay: 120
+
     - name: Parar el servicio
       systemd:
         name: "{{ servicio }}.service"
         state: stopped
-
-    - name: Pull de las últimas imágenes
-      community.docker.docker_compose_v2_pull:
-        project_src: "{{ compose_dir }}"
 
     # timeout: con el NFS caído el unit reintenta sin límite y colgaría el cron.
     - name: Iniciar el servicio

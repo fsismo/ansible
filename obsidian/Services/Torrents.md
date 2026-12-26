@@ -126,3 +126,17 @@ Todos los servicios menos Prowlarr y FlareSolverr usan el NFS. El NAS tarda más
 - **`update-torrents.yml`** espera hasta 300 s al iniciar el servicio. Si el NFS está caído durante el cron, hace rollback en vez de colgarse.
 
 Ver [[../Infrastructure/Almacenamiento#Recuperación tras un corte de luz|Almacenamiento → Recuperación tras un corte de luz]].
+
+## Actualizaciones automáticas
+
+- Playbook: `ubu2404/torrents/update-torrents.yml`
+- Cron: `ubu2404/torrents/cron-update-torrents.yml`, sábados 23:00 desde alphaprime
+- Logs: `/var/log/ansible-update-torrents.log` en alphaprime (salida de Ansible) y en rbpi5001 (versiones antes y después)
+
+Actualiza los seis contenedores juntos. Todas las imágenes usan `latest`.
+
+Entre el 2026-10-03 y el 2026-11-21 el cron falló los 8 sábados: el pull recibía `toomanyrequests` de lscr.io/ghcr.io y el playbook hacía rollback. Las imágenes quedaron con unos 3 meses de antigüedad. Un pull manual el 2026-11-25 funcionó. Cambios del 2026-11-25:
+
+- El pull se hace **antes** de parar el servicio. Si falla, el stack sigue corriendo y no se corta nada.
+- El pull se reintenta hasta 5 veces, cada 2 minutos, y baja de a una imagen (`COMPOSE_PARALLEL_LIMIT=1`).
+- Corrida manual el 2026-11-25: los seis contenedores quedaron con imágenes de noviembre y las interfaces responden. Radarr y Sonarr migraron su base al arrancar.
