@@ -1,0 +1,132 @@
+# Actualiza Syncthing en los hosts del grupo [syncthing], de a uno, y verifica que
+# quedó healthy. Si la verificación falla, revierte al estado anterior y no sigue
+# con el otro host (any_errors_fatal): así nunca quedan los dos pares caídos.
+---
+- hosts: syncthing
+  become: yes
+  any_errors_fatal: true
+  serial: 1
+
+  vars_files:
+  - vars.yml
+
+  vars:
+    servicio: syncthing
+    compose_dir: /opt/docker/{{ servicio }}
+    compose_path: "{{ compose_dir }}/compose.yml"
+    log_file: /var/log/ansible-update-{{ servicio }}.log
+    st: "{{ syncthing_hosts[inventory_hostname] }}"
+
+  tasks:
+
+  - block:
+
+    - name: Registrar versiones previas al update
+      shell: |
+        echo "=== $(date '+%Y-%m-%d %H:%M:%S') - Update iniciado ===" >> {{ log_file }}
+        docker compose ps --format "table {% raw %}{{.Name}}\t{{.Image}}\t{{.Status}}{% endraw %}" >> {{ log_file }} 2>/dev/null || true
+      args:
+        chdir: "{{ compose_dir }}"
+      changed_when: false
+
+    - name: Copiar compose.yml actualizado
+      template:
+        src: opt/docker/{{ servicio }}/compose.yml
+        dest: "{{ compose_path }}"
+        owner: root
+        group: root
+        mode: 0640
+        backup: yes
+      register: compose_copy
+
+    - name: Etiquetar imágenes actuales como rollback
+      shell: |
+        docker compose config --images | while IFS= read -r image; do
+          id=$(docker inspect --format '{% raw %}{{.Id}}{% endraw %}' "$image" 2>/dev/null) || continue
+          docker tag "$id" "${image%%:*}:_rollback"
+        done
+      args:
+        chdir: "{{ compose_dir }}"
+      changed_when: false
+      register: tag_rollback
+
+    # Antes de parar el servicio: si el pull falla, Syncthing sigue corriendo.
+    # Reintentos por los "toomanyrequests" de Docker Hub (ver torrents).
+    - name: Pull de las últimas imágenes
+      community.docker.docker_compose_v2_pull:
+        project_src: "{{ compose_dir }}"
+      register: pull_result
+      until: pull_result is succeeded
+      retries: 5
+      delay: 120
+
+    - name: Parar el servicio
+      systemd:
+        name: "{{ servicio }}.service"
+        state: stopped
+
+    # timeout: con el almacenamiento caído el unit reintenta sin límite y
+    # colgaría el cron.
+    - name: Iniciar el servicio
+      systemd:
+        name: "{{ servicio }}.service"
+        state: started
+      timeout: 300
+
+    # La GUI de blackmamba escucha solo en 127.0.0.1, así que se usa el
+    # healthcheck de la imagen en vez de probar el puerto desde afuera.
+    - name: Esperar que el contenedor esté healthy
+      command: docker inspect --format '{% raw %}{{.State.Health.Status}}{% endraw %}' {{ servicio }}
+      register: health
+      until: health.stdout == 'healthy'
+      retries: 20
+      delay: 15
+      changed_when: false
+
+    - name: Esperar el puerto de sincronización (22000)
+      wait_for:
+        host: "{{ ansible_default_ipv4.address }}"
+        port: 22000
+        timeout: 60
+      delegate_to: localhost
+      become: no
+
+    - name: Registrar versiones posteriores al update
+      shell: |
+        echo "=== $(date '+%Y-%m-%d %H:%M:%S') - Update completado ===" >> {{ log_file }}
+        docker compose ps --format "table {% raw %}{{.Name}}\t{{.Image}}\t{{.Status}}{% endraw %}" >> {{ log_file }} 2>/dev/null || true
+      args:
+        chdir: "{{ compose_dir }}"
+      changed_when: false
+
+    rescue:
+
+    - name: "[ROLLBACK] Restaurar compose anterior desde backup"
+      copy:
+        src: "{{ compose_copy.backup_file }}"
+        dest: "{{ compose_path }}"
+        remote_src: yes
+      when: compose_copy.backup_file is defined
+
+    - name: "[ROLLBACK] Restaurar imágenes previas"
+      shell: |
+        docker compose config --images | while IFS= read -r image; do
+          docker tag "${image%%:*}:_rollback" "$image" 2>/dev/null || true
+        done
+      args:
+        chdir: "{{ compose_dir }}"
+      when: tag_rollback is defined and tag_rollback.rc == 0
+
+    # restarted: si falló la verificación, el servicio sigue "activo" con la
+    # imagen nueva y un "started" no lo recrearía.
+    - name: "[ROLLBACK] Reiniciar servicio con estado anterior"
+      systemd:
+        name: "{{ servicio }}.service"
+        state: restarted
+      timeout: 300
+
+    - name: "[ROLLBACK] Abortar con error tras revertir"
+      fail:
+        msg: >
+          La verificación falló en {{ inventory_hostname }}. Se revirtió al estado
+          anterior. Revisá {{ log_file }} antes de volver a ejecutar.

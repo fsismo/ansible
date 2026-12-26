@@ -1,19 +1,23 @@
+# Plantilla: las rutas y el hostname salen de ubu2404/syncthing/vars.yml.
+# La imagen ya trae el healthcheck (/rest/noauth/health).
 ---
 services:
   syncthing:
-    image: syncthing/syncthing
+    image: syncthing/syncthing:latest
     container_name: syncthing
-    hostname: alphaprime
+    hostname: {{ st.hostname }}
     environment:
       - PUID=1000
       - PGID=1000
+      - TZ=America/Argentina/Buenos_Aires
+      # Vacío: la dirección de la GUI la decide el config.xml de cada host
+      # (alphaprime 0.0.0.0:8384, blackmamba 127.0.0.1:8384 con TLS).
+      - STGUIADDRESS=
     volumes:
-      - ./config:/var/syncthing/config
-      - /mnt/storage/Photos:/var/syncthing/Photos
-      - /mnt/storage/Videos:/var/syncthing/Videos
-    ports:
-      - 8384:8384 # Web UI
-      - 22000:22000/tcp # TCP file transfers
-      - 22000:22000/udp # QUIC file transfers
-      - 21027:21027/udp # Receive local discovery broadcasts
+{% for v in st.volumes %}
+      - {{ v }}
+{% endfor %}
+    # network_mode host: el discovery local (21027/udp) ve la LAN real y no hace
+    # falta publicar puertos (8384, 22000/tcp+udp, 21027/udp).
+    network_mode: host
     restart: unless-stopped

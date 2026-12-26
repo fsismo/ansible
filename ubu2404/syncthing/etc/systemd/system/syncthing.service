@@ -8,14 +8,14 @@ StartLimitIntervalSec=0
 Type=oneshot
 RemainAfterExit=yes
 WorkingDirectory=/opt/docker/syncthing/
-# do.sh start falla si no está el NFS. El NAS tarda más en levantar que los
-# hosts, así que se reintenta hasta que aparezca.
+# do.sh start falla si no está el almacenamiento. El NAS tarda más en levantar que
+# los hosts, así que se reintenta hasta que aparezca.
 ExecStart=/opt/docker/syncthing/do.sh start
 ExecStop=/opt/docker/syncthing/do.sh stop
 TimeoutStartSec=0
 Restart=on-failure
 RestartSec=30
 # Cuelga de docker y no de multi-user.target: si no, los reintentos dejarían el
-# boot "en curso" mientras el NFS no esté disponible.
+# boot "en curso" mientras el almacenamiento no esté disponible.
 [Install]
 WantedBy=docker.service

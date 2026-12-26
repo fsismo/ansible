@@ -1,0 +1,34 @@
+# Configuración de Syncthing por host. La usan syncthing.yml y update-syncthing.yml.
+# Los dos hosts se sincronizan entre sí (carpetas Photos y Videos).
+#
+# volumes: rutas tal como las espera el config.xml de cada host. alphaprime
+# conserva el layout viejo (/var/syncthing/Photos, ./config) para no tener que
+# editar las rutas de las carpetas ni forzar un rescan.
+#
+# storage_paths: do.sh start/upgrade fallan si alguna no responde, para que
+# Docker no cree las carpetas vacías en el disco del sistema.
+#
+# nfs: si es true, el playbook incluye modules/nfs.yml.
+---
+syncthing_hosts:
+  alphaprime.sismonda.local:
+    hostname: alphaprime
+    nfs: true
+    storage_paths:
+      - /mnt/storage/Photos
+      - /mnt/storage/Videos
+    volumes:
+      - ./config:/var/syncthing/config
+      - /mnt/storage/Photos:/var/syncthing/Photos
+      - /mnt/storage/Videos:/var/syncthing/Videos
+
+  blackmamba.sismonda.local:
+    hostname: syncthing-pc
+    nfs: false
+    storage_paths:
+      - /mnt/photos_videos/Photos
+      - /mnt/photos_videos/Videos
+    volumes:
+      - ./data:/var/syncthing
+      - /mnt/photos_videos/Photos:/Photos
+      - /mnt/photos_videos/Videos:/Videos

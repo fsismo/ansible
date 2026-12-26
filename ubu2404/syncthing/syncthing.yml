@@ -1,6 +1,18 @@
+# Despliega Syncthing en los hosts del grupo [syncthing] del inventario.
+# Lo que cambia entre hosts está en vars.yml.
+#   ansible-playbook -i hosts ubu2404/syncthing/syncthing.yml [--limit <host>]
 ---
-- hosts: alphaprime.sismonda.local
+- hosts: syncthing
   become: yes
+  serial: 1
+
+  vars_files:
+  - vars.yml
+
+  vars:
+    servicio: syncthing
+    compose_dir: /opt/docker/{{ servicio }}
+    st: "{{ syncthing_hosts[inventory_hostname] }}"
 
   tasks:
   - name: Include Docker / Docker Compose Task
@@ -8,25 +20,47 @@
 
   - name: Include NFS Task
     ansible.builtin.include_tasks: "../modules/nfs.yml"
+    when: st.nfs
 
-  - name: Crear directorio /opt/docker/syncthing
+  - name: Crear directorio {{ compose_dir }}
     file:
-      path: /opt/docker/syncthing
+      path: "{{ compose_dir }}"
       state: directory
+      owner: root
+      group: root
+      mode: 0755
+
+  # Los directorios relativos (config/data) son del usuario PUID 1000. Si los
+  # creara Docker, quedarían de root.
+  - name: Crear directorio de configuración
+    file:
+      path: "{{ compose_dir }}/{{ item.split(':')[0] | regex_replace('^\\./', '') }}"
+      state: directory
+      owner: "1000"
+      group: "1000"
+      mode: 0700
+    loop: "{{ st.volumes | select('match', '^\\./') | list }}"
 
   - name: Copiar Compose
     template:
-      src: /mnt/storage/ansible/ubu2404/syncthing/opt/docker/syncthing/compose.yml
-      dest: /opt/docker/syncthing/compose.yml
+      src: opt/docker/syncthing/compose.yml
+      dest: "{{ compose_dir }}/compose.yml"
       owner: root
       group: root
       mode: 0640
       backup: yes
 
+  # Restos de versiones anteriores: Compose usa compose.yml, pero el viejo
+  # docker-compose.yml confunde.
+  - name: Borrar docker-compose.yml viejo
+    file:
+      path: "{{ compose_dir }}/docker-compose.yml"
+      state: absent
+
   - name: Copiar do.sh
     template:
-      src: /mnt/storage/ansible/ubu2404/syncthing/opt/docker/syncthing/do.sh
-      dest: /opt/docker/syncthing/do.sh
+      src: opt/docker/syncthing/do.sh
+      dest: "{{ compose_dir }}/do.sh"
       owner: root
       group: root
       mode: 0740
@@ -34,13 +68,14 @@
 
   - name: Copiar syncthing.service
     template:
-      src: /mnt/storage/ansible/ubu2404/syncthing/etc/systemd/system/syncthing.service
+      src: etc/systemd/system/syncthing.service
       dest: /etc/systemd/system/syncthing.service
       owner: root
       group: root
       mode: 0644
       backup: yes
-      
+    notify: Reiniciar syncthing
+
   - name: Recargar systemd
     systemd:
       daemon_reload: yes
@@ -52,9 +87,37 @@
     changed_when: false
     when: not ansible_check_mode
 
-  # no_block: con el NFS caído el unit queda reintentando y colgaría el playbook.
+  - name: Ver si syncthing.service ya está activo
+    command: systemctl is-active syncthing.service
+    register: unit_activo
+    changed_when: false
+    failed_when: false
+
+  # Con el unit activo, "started" no aplica el compose nuevo: se aplica con
+  # do.sh, que solo recrea el contenedor si el compose cambió.
+  - name: Aplicar el compose
+    command: "{{ compose_dir }}/do.sh start"
+    args:
+      chdir: "{{ compose_dir }}"
+    register: compose_up
+    changed_when: "'Recreate' in compose_up.stderr or 'Started' in compose_up.stderr"
+    when: unit_activo.stdout == 'active' and not ansible_check_mode
+    timeout: 300
+
+  # no_block: con el almacenamiento caído el unit queda reintentando y colgaría
+  # el playbook.
   - name: Iniciar syncthing.service
     systemd:
       name: syncthing.service
       state: started
       no_block: yes
+    when: unit_activo.stdout != 'active'
+
+  handlers:
+  # timeout: con el almacenamiento caído el unit reintenta sin límite y colgaría
+  # el playbook.
+  - name: Reiniciar syncthing
+    systemd:
+      name: syncthing.service
+      state: restarted
+    timeout: 300

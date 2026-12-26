@@ -37,6 +37,10 @@
 	rbpi4002.sismonda.local		wireguard_serverurl=alphaprime.freedynamicdns.org
 	rbpi5001.sismonda.local		wireguard_serverurl=rbpi002.freedynamicdns.org
 
+[syncthing]
+	alphaprime.sismonda.local
+	blackmamba.sismonda.local
+
 [always]
 #	always.mygadgets.com.ar:1222	ansible_python_interpreter=/usr/bin/python3
 #	always-sldd.mygadgets.com.ar	ansible_python_interpreter=/usr/bin/python3
